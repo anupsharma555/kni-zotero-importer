@@ -1,0 +1,4 @@
+interface:
+  display_name: "PubMed Psychiatry Watchlist"
+  short_description: "Query specialty and general-journal psychiatry searches"
+  default_prompt: "Use $zotero-pubmed-watchlist-run to rank the 10 most relevant papers across both psychiatry search lanes."

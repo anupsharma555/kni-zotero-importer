@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import Iterable
 
-from .models import ImportEntry, ImportResult, ParsedImportEntry
+from .models import AttachmentSpec, ImportEntry, ImportResult, ParsedImportEntry
 
 
 FIELD_ALIASES = {
@@ -29,6 +29,13 @@ FIELD_ALIASES = {
     "link": "url",
     "doi": "doi",
     "isbn": "isbn",
+    "attachment": "attachments",
+    "attachments": "attachments",
+    "attachment path": "attachments",
+    "pdf": "attachments",
+    "pdf path": "attachments",
+    "attachment url": "attachments",
+    "pdf url": "attachments",
 }
 
 NULLISH_VALUES = {"", "n/a", "na", "none", "null", "not available", "not_applicable"}
@@ -119,14 +126,15 @@ def _parse_block(block: str) -> ImportEntry:
 
 
 def _build_entry(raw_fields: dict[str, list[str]], block: str) -> ImportEntry:
-    collection_name = " ".join(raw_fields.get("collection_name", [])).strip()
-    if not collection_name:
+    collection_names = _normalize_collections(raw_fields.get("collection_name", []))
+    if not collection_names:
         raise ValueError(f"Each entry must include Collection. Problem block:\n{block}")
 
     pmid = _normalize_optional_identifier(" ".join(raw_fields.get("pmid", [])).strip())
 
     entry = ImportEntry(
-        collection_name=collection_name,
+        collection_name=collection_names[0],
+        collection_names=collection_names,
         pmid=pmid,
         title=" ".join(raw_fields.get("title", [])).strip(),
         tags=_normalize_tags(raw_fields.get("tags", [])),
@@ -135,6 +143,7 @@ def _build_entry(raw_fields: dict[str, list[str]], block: str) -> ImportEntry:
         url=" ".join(raw_fields.get("url", [])).strip(),
         doi=" ".join(raw_fields.get("doi", [])).strip(),
         isbn=" ".join(raw_fields.get("isbn", [])).strip(),
+        attachments=_normalize_attachments(raw_fields.get("attachments", [])),
         raw_block=block,
     )
     if entry.pmid and not entry.pmid.isdigit():
@@ -142,6 +151,31 @@ def _build_entry(raw_fields: dict[str, list[str]], block: str) -> ImportEntry:
     if not entry.pmid and not entry.title:
         raise ValueError("Each entry must include either PMID or Title.")
     return entry
+
+
+def _normalize_collections(raw_values: Iterable[str]) -> list[str]:
+    collections: list[str] = []
+    seen: set[str] = set()
+    for raw_value in raw_values:
+        for part in raw_value.split(";"):
+            cleaned = part.strip()
+            if cleaned and cleaned.lower() not in seen:
+                collections.append(cleaned)
+                seen.add(cleaned.lower())
+    return collections
+
+
+def _normalize_attachments(raw_values: Iterable[str]) -> list[AttachmentSpec]:
+    attachments: list[AttachmentSpec] = []
+    seen: set[str] = set()
+    for raw_value in raw_values:
+        for part in raw_value.split(";"):
+            source = part.strip()
+            if not source or source.lower() in NULLISH_VALUES or source in seen:
+                continue
+            attachments.append(AttachmentSpec(source=source))
+            seen.add(source)
+    return attachments
 
 
 def _try_parse_compact_block(block: str, raw_fields: dict[str, list[str]]) -> bool:

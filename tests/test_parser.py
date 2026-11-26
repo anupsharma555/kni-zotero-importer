@@ -81,3 +81,31 @@ URL: https://example.org/note
     entry = parse_entries(text)[0]
     assert entry.pmid == ""
     assert entry.resolved_item_type() == "blogPost"
+
+
+def test_parse_semicolon_separated_collections() -> None:
+    text = """
+Collections: FHD; KNI 10 - AI, Digital Phenotyping & Psychiatric Monitoring
+PMID: 42302167
+"""
+    entry = parse_entries(text)[0]
+    assert entry.collection_name == "FHD"
+    assert entry.collection_names == ["FHD", "KNI 10 - AI, Digital Phenotyping & Psychiatric Monitoring"]
+
+
+def test_parse_attachment_fields() -> None:
+    text = """
+Collection: PMC (recent, interesting)
+Type: report
+Title: Slack PDF backup
+URL: https://example.org/source
+Attachment: /tmp/slack-pdf-backup.pdf
+PDF URL: https://example.org/source.pdf
+"""
+    entry = parse_entries(text)[0]
+    assert [attachment.source for attachment in entry.attachments] == [
+        "/tmp/slack-pdf-backup.pdf",
+        "https://example.org/source.pdf",
+    ]
+    assert entry.attachments[0].filename == "slack-pdf-backup.pdf"
+    assert entry.attachments[1].is_url

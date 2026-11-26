@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 
 SUPPORTED_ITEM_TYPES = {
@@ -22,8 +24,27 @@ SUPPORTED_ITEM_TYPES = {
 
 
 @dataclass(slots=True)
+class AttachmentSpec:
+    source: str
+    title: str = ""
+    content_type: str = ""
+
+    @property
+    def is_url(self) -> bool:
+        return urlparse(self.source).scheme in {"http", "https"}
+
+    @property
+    def filename(self) -> str:
+        if self.is_url:
+            path = urlparse(self.source).path
+            return Path(path).name or "attachment.pdf"
+        return Path(self.source).name
+
+
+@dataclass(slots=True)
 class ImportEntry:
     collection_name: str
+    collection_names: list[str] = field(default_factory=list)
     pmid: str = ""
     title: str = ""
     tags: list[str] = field(default_factory=list)
@@ -32,7 +53,14 @@ class ImportEntry:
     url: str = ""
     doi: str = ""
     isbn: str = ""
+    attachments: list[AttachmentSpec] = field(default_factory=list)
     raw_block: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.collection_names and self.collection_name:
+            self.collection_names = [self.collection_name]
+        elif self.collection_names and not self.collection_name:
+            self.collection_name = self.collection_names[0]
 
     def resolved_item_type(self) -> str:
         if self.item_type:
@@ -68,6 +96,7 @@ class PubMedRecord:
     pmcid: str = ""
     url: str = ""
     creators: list[dict[str, str]] = field(default_factory=list)
+    article_types: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)

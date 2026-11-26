@@ -15,7 +15,7 @@ def launch_gui() -> None:
 
     instructions = tk.Label(
         root,
-        text="Paste structured entries below. Supported fields: Collection, PMID, Title, Tags, Note, Type, URL, DOI, ISBN.",
+        text="Paste structured entries below. Supported fields: Collection, PMID, Title, Tags, Note, Type, URL, DOI, ISBN, Attachment.",
         anchor="w",
         justify="left",
     )
@@ -141,7 +141,13 @@ def launch_gui() -> None:
             "Title: Example implementation note\n"
             "URL: https://example.org/implementation-note\n"
             "Tags: commentary; implementation\n"
-            "Note: Example of a non-PubMed source with URL-driven import.\n"
+            "Note: Example of a non-PubMed source with URL-driven import.\n\n"
+            "Collection: SlackClinicalAI\n"
+            "Type: report\n"
+            "Title: Slack PDF backup\n"
+            "URL: https://example.org/source\n"
+            "Attachment: /absolute/path/to/slack-pdf-backup.pdf\n"
+            "Note: Creates a Zotero item and uploads the local PDF as a child attachment.\n"
         )
         editor.delete("1.0", tk.END)
         editor.insert(tk.END, sample)

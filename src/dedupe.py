@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from .models import ExistingItem, ImportEntry, PubMedRecord
 
@@ -26,7 +27,10 @@ class ItemIndex:
         self.by_pmid = {item.pmid: item for item in items if item.pmid}
         self.by_doi = {item.doi.lower(): item for item in items if item.doi}
         self.by_isbn = {item.isbn.replace("-", ""): item for item in items if item.isbn}
-        self.by_title = {item.title_norm: item for item in items if item.title_norm}
+        self.by_title: dict[str, list[ExistingItem]] = {}
+        for item in items:
+            if item.title_norm:
+                self.by_title.setdefault(item.title_norm, []).append(item)
 
     def add_or_replace(self, item: ExistingItem) -> None:
         self.items = [existing for existing in self.items if existing.key != item.key] + [item]
@@ -49,5 +53,37 @@ def find_duplicate(entry: ImportEntry, record: PubMedRecord | None, item_index: 
     title = entry.title or (record.title if record else "")
     title_norm = normalize_title(title)
     if title_norm and title_norm in item_index.by_title:
-        return item_index.by_title[title_norm]
+        entry_url = _normalize_url(entry.url or (record.url if record else ""))
+        matches = item_index.by_title[title_norm]
+        if entry_url:
+            for existing in matches:
+                existing_url = _normalize_url(str(existing.data.get("url", "")))
+                if existing_url and entry_url == existing_url:
+                    return existing
+            return None
+        return matches[0]
     return None
+
+
+def _normalize_url(value: str) -> str:
+    cleaned = (value or "").strip().rstrip(".,;)")
+    if not cleaned:
+        return ""
+    parsed = urlparse(cleaned)
+    if not parsed.scheme or not parsed.netloc:
+        return cleaned
+    query = [
+        (key, value)
+        for key, value in parse_qsl(parsed.query, keep_blank_values=True)
+        if not key.lower().startswith("utm_") and key.lower() not in {"fbclid", "gclid", "taid"}
+    ]
+    normalized = parsed._replace(
+        scheme=parsed.scheme.lower(),
+        netloc=parsed.netloc.lower(),
+        query=urlencode(query, doseq=True),
+        fragment="",
+    )
+    result = urlunparse(normalized)
+    if result.endswith("/") and parsed.path not in {"", "/"}:
+        result = result.rstrip("/")
+    return result
