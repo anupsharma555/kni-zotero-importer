@@ -22,6 +22,16 @@ Use this reference before changing importer behavior in `$ZOTERO_IMPORT_REPO`.
 - Collection cleanup must remove only the named membership, preserve all other memberships, and never delete the top-level item.
 - When reorganizing collections, add the destination membership before removing a superseded membership and verify the final provider state.
 
+## Local attachment invariants
+
+- Skill-driven imports default to local downloads plus linked-file children. Supply `link_local_attachments=True` or `--link-local-attachments`; do not silently rely on the low-level upload default.
+- Resolve files to a persistent, git-ignored archive outside caches and temporary directories. Keep original downloads until archive copies have been checksum-verified.
+- A linked attachment is complete only when the correct parent has a `linked_file` child with the intended path and that file exists. Missing cloud MD5 metadata does not make a valid linked file incomplete.
+- Re-running the same batch must reuse the parent, summary note, and correct existing file link. Filename equality alone does not prove that an existing link targets the intended archive copy.
+- Local-link execution must make no file-upload authorization, byte-upload, or upload-registration requests. Bibliographic and note API writes remain allowed.
+- A failed upload can leave a parent, note, and empty child shell. Refresh before rebuilding the plan; do not delete a parent to retry its attachment. Replace only a known failed empty shell after its working local link is verified, using recoverable trash within authorized scope.
+- A collection rename must not cause the old collection to be recreated; resolve the current name from the retained collection key when resuming.
+
 ## Files
 
 - `src/parser.py`: text-to-entry parsing, field aliases, compact format, nullish PMIDs.
@@ -49,3 +59,6 @@ Add or update focused tests for:
 - version-conflict recovery boundaries
 - membership-only cleanup that preserves the item and unrelated collections
 - note dedupe against Zotero HTML-wrapped content
+- local-link mode makes no file-upload requests
+- retries preserve parent keys, notes, and correct archive links
+- a wrong-path filename match is not accepted as the intended local attachment
