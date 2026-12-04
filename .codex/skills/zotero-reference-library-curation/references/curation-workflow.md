@@ -12,7 +12,7 @@ Use this workflow for a multi-reference source such as a Google Doc reference-li
 ## 2. Confirm Collection Architecture
 
 1. Ask for or infer only from explicit context a short primary collection name; confirm any novel name before creation.
-2. Treat the primary collection as the complete project or manuscript library.
+2. Treat the primary collection as the complete project or manuscript library. Retain its key in the manifest; if the user renames it, refresh the name by key instead of recreating the old collection.
 3. Propose a small number of centralized secondary hubs based on actual retrieval needs. Prefer roughly two to five coherent hubs over many one-off collection links.
 4. Default to at most one secondary hub per reference. Use tags for additional cross-cutting concepts when tags were supplied or approved.
 5. Preserve unrelated historical memberships unless broader cleanup is explicitly authorized.
@@ -24,14 +24,16 @@ Use this workflow for a multi-reference source such as a Google Doc reference-li
 3. Preserve each source annotation as a semi-detailed child note capped at 500 words.
 4. Record how many records are PMID-enriched and how many use typed fallback metadata. Do not describe fallback records as fully enriched when authors, venue, date, or volume remain unavailable.
 5. Use `zotero-import-batch-formatting` for final block syntax.
+6. Download available full text to a durable, git-ignored `local-articles/<collection-slug>/` archive. Validate file types and checksums; retain each source URL, identifier, local path, checksum, and download status in the manifest. Distinguish PDFs, HTML snapshots, and unavailable files. State whether summaries are grounded in full text or abstracts.
+7. Add local archive paths as `Attachment` fields. Use linked-file child attachments and `--link-local-attachments`; do not upload file bytes to Zotero File Storage under the standing preference.
 
 ## 4. Import the Primary Collection
 
 1. Parse the complete batch locally and require zero formatting errors.
 2. Run the repository tests when code changed.
-3. Refresh live Zotero collections and items, then dry-run the complete batch with `--create-missing-collections` only when the confirmed primary collection is novel.
+3. Refresh live Zotero collections and items, then dry-run the complete batch with `--link-local-attachments`; add `--create-missing-collections` only when the confirmed primary collection is novel.
 4. Summarize creates, updates, skips, errors, and the proposed collection creation.
-5. After explicit authorization, run the same validated live batch.
+5. When the user has authorized the specific import, run the same validated live batch with `--link-local-attachments`. Reuse valid downloads and already-saved parent records and notes after a partial failure; do not ask for the same authorization again.
 6. From a genuinely fresh runtime, verify the primary collection exists, contains the expected unique item count, and every requested note is present after HTML normalization.
 
 ## 5. Add Centralized Secondary Hubs
@@ -55,6 +57,9 @@ Verify from a fresh runtime:
 
 - primary collection item count equals the source count
 - every primary item resolves by PMID, DOI, or exact normalized title
+- every requested summary note is present after HTML normalization
+- each available downloaded file has a linked-file child resolving to the verified local archive copy
+- PDF, HTML snapshot, and unavailable-file counts agree with the manifest
 - every item has exactly the approved secondary-hub count
 - hub counts match the reviewed map
 - no reviewed superseded memberships remain
