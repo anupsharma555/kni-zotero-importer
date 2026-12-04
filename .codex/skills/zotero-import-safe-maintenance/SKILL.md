@@ -21,6 +21,10 @@ Use this skill for code and test iterations inside `$ZOTERO_IMPORT_REPO`. It ans
 
 Before acting, confirm the current workspace is `$ZOTERO_IMPORT_REPO` or the user explicitly named that path. If not, stop using this skill.
 
+## Local attachment contract
+
+Preserve the user's standing workflow: durable local downloads and Zotero linked-file attachments, with records and notes synced normally. Follow the attachment requirements in `references/import-contract.md`. Retain explicit cloud-upload support for a future user request, but do not silently route normal skill-driven runs to it.
+
 ## Maintenance Workflow
 
 1. Inspect the current local state first:
@@ -45,7 +49,7 @@ Before acting, confirm the current workspace is `$ZOTERO_IMPORT_REPO` or the use
 Use this local validation ladder:
 
 - `python3 -m pytest` for the current suite.
-- Add focused unit tests when changing parser aliases, item type mapping, duplicate priority, HTML-normalized note dedupe, collection aliases, cache seeding or invalidation, version conflicts, membership cleanup, CSV columns, or error recovery.
+- Add focused unit tests when changing parser aliases, item type mapping, duplicate priority, HTML-normalized note dedupe, local attachment paths and upload prevention, collection aliases, cache seeding or invalidation, version conflicts, membership cleanup, CSV columns, or error recovery.
 - Do not rely on `.env`, `.cache/`, or `logs/` for tests.
 
 ## Safety Rules
