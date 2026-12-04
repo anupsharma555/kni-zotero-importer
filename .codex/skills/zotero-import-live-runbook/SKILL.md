@@ -21,6 +21,16 @@ Use this skill for running or debugging this repo's local importer. It answers: 
 
 Before acting, confirm the current workspace is `$ZOTERO_IMPORT_REPO` or the user explicitly named that path. If not, stop using this skill.
 
+## Backend routing and recovery
+
+- Prefer the repository Python backend and Zotero Web API. The desktop app, browser login, and desktop unlocking are not prerequisites.
+- Load credentials through `ImportRuntime.from_env()`. Use a bounded read-only request to distinguish missing configuration, DNS/connectivity failures, HTTP 401/403, and file-storage quota errors. Never print credentials or raw headers. A DNS failure does not establish credential validity.
+- If this executor cannot reach Zotero, discover a purpose-built connected Zotero tool. Probe another supported backend surface only when its network policy permits access on the same authorized host. Preserve the repository's dry-run, dedupe, note, attachment, and provider-readback contracts. Do not bypass network restrictions or copy credentials to another host.
+- Use web tools or the browser for public source identification and downloads when available. Do not request desktop unlocking to remedy backend network failures. Treat a native-automation lock error as an automation limitation when the user confirms the desktop is unlocked.
+- When all permitted backend routes are unavailable, preserve the inventory, summaries, batch, and attachment status. State that no live import occurred and provide one concrete resumable command for a network-enabled user terminal. Avoid repeated connectivity probes or unrelated GUI troubleshooting.
+- Once access returns, refresh provider state and require a zero-error dry run. Read back any uncertain writes before retrying only the verified remaining operations.
+- For downloaded articles, pass verified local PDFs as `Attachment` fields to upload actual bytes. A URL child or empty imported-file record is not proof of a downloaded PDF. Report missing PDFs and webpage snapshots separately. Do not silently switch to linked local files or another storage service.
+
 ## Operating Modes
 
 Read `references/runbook.md` when performing a real run, interpreting logs, or debugging an import failure.
@@ -34,7 +44,7 @@ Read `references/runbook.md` when performing a real run, interpreting logs, or d
 ## Safety Rules
 
 - Never print `.env` values.
-- Never run a live import without explicit user confirmation for that batch.
+- Require authorization for the specific batch. An explicit request to create a new collection and import its identified readings authorizes the live import after a zero-error dry run. Do not request the same permission again; clarify only unresolved scope or destination choices.
 - Use `--refresh-cache` before live duplicate checks or versioned membership updates.
 - Add the new destination membership before removing an old one.
 - On a version conflict, force a live refresh and rebuild the plan; do not retry a stale payload.
