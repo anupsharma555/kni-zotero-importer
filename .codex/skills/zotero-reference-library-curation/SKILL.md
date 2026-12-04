@@ -3,6 +3,16 @@ name: zotero-reference-library-curation
 description: Curate an entire source reference library into the KNI Zotero Importer at $ZOTERO_IMPORT_REPO. Use when Codex must read a bounded paper list or reference-library tab, create or select a primary project collection, enrich and import every reference, organize selected secondary thematic hubs, reconcile prior memberships, and verify the final live Zotero structure. Do not use for a single citation, input formatting alone, routine live operations, or importer code changes.
 ---
 
+## Standing attachment policy
+
+- Download PDFs and webpage snapshots to a persistent local archive and create Zotero linked-file child attachments. This is the user's standing preference: do not use Zotero File Storage or suggest increasing its quota unless the user explicitly changes the preference.
+- Use `--link-local-attachments` for both dry runs and live imports containing local files. This policy governs attachment examples in this skill and its references.
+- Keep linked files outside `.cache/` and temporary folders. Default to the checkout's git-ignored `local-articles/` directory; preserve downloads until the archived copies have been verified.
+- Continue syncing bibliographic items, collection memberships, and summary notes through the API. Be explicit that the local file bytes do not sync through Zotero File Storage.
+- Verify that every linked path resolves to the downloaded file, in addition to checking the parent, note, and collection. Do not treat an empty upload record or a URL as a local-file attachment.
+- After a partial upload failure, refresh live state and reuse the existing parent and note. Replace only a known failed empty upload placeholder after verifying its working local link; use recoverable trash, never permanent deletion.
+
+
 # Zotero Reference Library Curation
 
 Resolve the active importer checkout before using repository commands:
