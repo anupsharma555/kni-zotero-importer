@@ -19,6 +19,7 @@ Optional:
 - `URL`
 - `DOI`
 - `ISBN`
+- `Attachment` or `PDF`, the absolute path to the archived local file
 
 Supported aliases include `Collections`, `Folder`, `Group`, `PubMed ID`, `Article Title`, `Keywords`, `Summary`, `Item Type`, `Source Type`, and `Link`.
 
@@ -37,6 +38,21 @@ URL: https://example.org/implementation-note
 Tags: commentary; implementation
 Note: Example of a non-PubMed source with URL-driven import.
 ```
+
+## Local attachment example
+
+```text
+Collection: Example Course Reading List
+Type: preprint
+Title: Example paper
+URL: https://example.org/paper
+Attachment: /absolute/path/to/zotero-import/local-articles/example-course/paper.pdf
+Note: Short source-grounded summary. State whether it is based on the full text or abstract.
+```
+
+Download and validate the file before adding its local path. Keep linked files outside caches and temporary directories. Use `--link-local-attachments` for validation and execution; a local path alone does not change the CLI's upload behavior. For a requested download, do not substitute an `Attachment:` URL, which creates a URL child rather than a local-file link. Keep the canonical source URL in `URL:`.
+
+Label an HTML snapshot as such. Report inaccessible or unavailable full text without pretending it was downloaded.
 
 ## Compact Example
 
