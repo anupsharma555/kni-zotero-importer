@@ -18,24 +18,33 @@ Optional PubMed variables:
 
 Do not open or print `.env` to validate configuration. If validation is needed, run the importer in dry-run mode and use the resulting missing-variable or auth error without exposing secret values.
 
+## Local file workflow
+
+1. Download each available PDF or webpage snapshot to `local-articles/<collection-slug>/`, or another user-selected durable archive. Keep files outside `.cache/` and temporary folders; exclude downloaded file bytes from Git.
+2. Validate PDFs as actual PDF bytes, and distinguish PDF files from HTML snapshots and source URLs. Reuse existing downloads only after checking their contents; verify a copied archive file by checksum before linking it.
+3. Record each source identifier, source URL, local absolute path, file checksum, and intended collection in a resumable manifest. Retain the collection key when known. If the user renames a collection, refresh its name by key; do not recreate the old name on a later run.
+4. Put the archive path in `Attachment:` (or `PDF:`) and pass `--link-local-attachments` in both dry-run and live commands. The underlying CLI can still default to uploads if this flag is omitted.
+5. Sync bibliographic records, collection memberships, and child summary notes through the API. Verify local attachment paths separately; linked file bytes are not synced through Zotero File Storage.
+6. Prefer the explicit CLI flow for linked files. Launching the GUI alone does not select local linking; use the GUI only when its local-file option can be verified.
+
 ## Commands
 
 Run from `$ZOTERO_IMPORT_REPO`.
 
 ```bash
 python3 -m pytest
-python3 run_kni_zotero_importer.py --stdin-file sample_input.txt --dry-run --refresh-cache
-python3 run_kni_zotero_importer.py --cli --dry-run --refresh-cache
+python3 run_kni_zotero_importer.py --stdin-file sample_input.txt --dry-run --refresh-cache --link-local-attachments
+python3 run_kni_zotero_importer.py --cli --dry-run --refresh-cache --link-local-attachments
 python3 run_kni_zotero_importer.py --list-collections --refresh-cache
 python3 run_kni_zotero_importer.py
 $ZOTERO_IMPORT_REPO/launch_kni_zotero_importer.sh
 ```
 
-Only use live writes after explicit user approval:
+Use live writes when the user has authorized the specific import; do not ask again for the same authorized batch:
 
 ```bash
-python3 run_kni_zotero_importer.py --stdin-file <input-file> --refresh-cache
-python3 run_kni_zotero_importer.py --stdin-file <input-file> --create-missing-collections --refresh-cache
+python3 run_kni_zotero_importer.py --stdin-file <input-file> --refresh-cache --link-local-attachments
+python3 run_kni_zotero_importer.py --stdin-file <input-file> --create-missing-collections --refresh-cache --link-local-attachments
 ```
 
 For reviewed membership removals, use a cleanup report containing the exact item keys and target collection. Dry-run first, then remove only the `--dry-run` flag after approval:
@@ -48,6 +57,14 @@ python3 run_kni_zotero_importer.py \
 ```
 
 Add a replacement or centralized hub membership before removing a superseded membership. A cleanup report changes collection membership only; it must not delete the Zotero item.
+
+## Partial failures and resuming
+
+- On an attachment failure, assume the parent record and note may already exist. Refresh provider state before retrying and reuse the existing identifiers, parent, and note.
+- HTTP 413 from the file-upload authorization endpoint indicates a cloud-storage quota failure. Follow the standing local-link policy; do not repeatedly attempt cloud uploads or ask the user to increase storage.
+- An empty imported-file shell is not a working attachment. Create and verify the local link first. Replace only a known failed empty shell using recoverable trash when cleanup is within the authorized task; do not permanently delete items or broadly clean historical children.
+- Print progress before and during a full-library duplicate scan, imports, and final verification. Absence of new receipts during a read-only scan is not proof that a command is hung.
+- Record successful item keys as work proceeds. Read receipts as progress, and fresh provider readback as completion evidence.
 
 ## Generated State
 
@@ -80,3 +97,6 @@ After live writes, verify the observable outcome from a fresh runtime:
 - superseded memberships are absent after cleanup
 - unrelated historical memberships remain unless broader cleanup was authorized
 - child notes or attachments remain present when the operation was membership-only
+- every requested summary note matches after HTML normalization
+- each requested file has a linked-file child whose path resolves to the verified archive copy
+- PDF and HTML-snapshot counts are reported separately; no cloud-file upload is claimed
