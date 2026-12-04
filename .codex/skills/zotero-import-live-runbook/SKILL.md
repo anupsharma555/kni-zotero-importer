@@ -3,6 +3,16 @@ name: zotero-import-live-runbook
 description: Safely operate the KNI Zotero Importer at $ZOTERO_IMPORT_REPO. Use for GUI or CLI runs, batch dry-runs, authorized live imports, collection-membership cleanup, report inspection, cache refreshes, and provider readback. Use zotero-import-batch-formatting to prepare input, zotero-reference-library-curation for a complete library workflow, and zotero-import-safe-maintenance for code changes.
 ---
 
+## Standing attachment policy
+
+- Download PDFs and webpage snapshots to a persistent local archive and create Zotero linked-file child attachments. This is the user's standing preference: do not use Zotero File Storage or suggest increasing its quota unless the user explicitly changes the preference.
+- Use `--link-local-attachments` for both dry runs and live imports containing local files. This policy governs attachment examples in this skill and its references.
+- Keep linked files outside `.cache/` and temporary folders. Default to the checkout's git-ignored `local-articles/` directory; preserve downloads until the archived copies have been verified.
+- Continue syncing bibliographic items, collection memberships, and summary notes through the API. Be explicit that the local file bytes do not sync through Zotero File Storage.
+- Verify that every linked path resolves to the downloaded file, in addition to checking the parent, note, and collection. Do not treat an empty upload record or a URL as a local-file attachment.
+- After a partial upload failure, refresh live state and reuse the existing parent and note. Replace only a known failed empty upload placeholder after verifying its working local link; use recoverable trash, never permanent deletion.
+
+
 # Zotero Import Live Runbook
 
 Resolve the active importer checkout before using repository commands:
@@ -29,15 +39,15 @@ Before acting, confirm the current workspace is `$ZOTERO_IMPORT_REPO` or the use
 - Use web tools or the browser for public source identification and downloads when available. Do not request desktop unlocking to remedy backend network failures. Treat a native-automation lock error as an automation limitation when the user confirms the desktop is unlocked.
 - When all permitted backend routes are unavailable, preserve the inventory, summaries, batch, and attachment status. State that no live import occurred and provide one concrete resumable command for a network-enabled user terminal. Avoid repeated connectivity probes or unrelated GUI troubleshooting.
 - Once access returns, refresh provider state and require a zero-error dry run. Read back any uncertain writes before retrying only the verified remaining operations.
-- For downloaded articles, pass verified local PDFs as `Attachment` fields to upload actual bytes. A URL child or empty imported-file record is not proof of a downloaded PDF. Report missing PDFs and webpage snapshots separately. Do not silently switch to linked local files or another storage service.
+- For downloaded articles, pass verified archive paths as `Attachment` fields and use `--link-local-attachments`. Report missing PDFs and webpage snapshots separately. Do not silently switch to cloud uploads or another storage service.
 
 ## Operating Modes
 
 Read `references/runbook.md` when performing a real run, interpreting logs, or debugging an import failure.
 
 - GUI launch: use `python3 run_kni_zotero_importer.py` from the repo, or `launch_kni_zotero_importer.sh` when the user wants the detached local launcher.
-- File dry-run: use `python3 run_kni_zotero_importer.py --stdin-file <path> --dry-run`.
-- CLI paste mode: use `python3 run_kni_zotero_importer.py --cli --dry-run` unless live write is explicitly requested.
+- File dry-run: use `python3 run_kni_zotero_importer.py --stdin-file <path> --dry-run --link-local-attachments`.
+- CLI paste mode: use `python3 run_kni_zotero_importer.py --cli --dry-run --link-local-attachments` unless live write is explicitly requested.
 - Missing collections: only use `--create-missing-collections` after confirming the requested collection names.
 - Membership cleanup: use `--cleanup-collection-report`, dry-run first, and confirm that only collection membership—not the item—is removed.
 
